@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SIC Lab · 로컬 어셈블러</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="brand"><span class="brand-mark">S.</span><div><strong>SIC Lab</strong><span>ASSEMBLE · RUN · INSPECT</span></div></div>
+    <div class="local-badge"><i></i> 로컬 실행 환경</div>
+  </header>
+  <main>
+    <div class="intro"><div><p class="eyebrow">SYSTEM SOFTWARE / INTERACTIVE LAB</p><h1>소스에서 실행 결과까지.</h1><p class="subtitle">기존 C 어셈블러와 기본 SIC 에뮬레이터로 확인하는 작은 실험실.</p></div><span class="scope-badge">SIC 실행 · SIC/XE 어셈블</span></div>
+    <nav class="tabs" role="tablist" aria-label="작업 선택">
+      <button id="assembler-tab" role="tab" aria-selected="true" aria-controls="assembler-panel" type="button"><span>01</span> 어셈블러</button>
+      <button id="emulator-tab" role="tab" aria-selected="false" aria-controls="emulator-panel" tabindex="-1" type="button"><span>02</span> 에뮬레이터</button>
+    </nav>
+    <div id="notice" class="notice" role="status" aria-live="polite">샘플을 불러오는 중입니다.</div>
+    <section id="assembler-panel" role="tabpanel" aria-labelledby="assembler-tab">
+      <div class="toolbar">
+        <div class="field"><label for="mode">대상 아키텍처</label><select id="mode"><option value="sic">SIC</option><option value="sicxe">SIC/XE</option></select></div>
+        <div class="field sample-field"><label for="sample">기본 샘플</label><select id="sample" aria-label="기본 샘플"></select></div>
+        <label class="button secondary file-button" for="asm-file">ASM 파일 열기<input id="asm-file" type="file" accept=".asm" class="file-input"></label>
+        <button id="assemble" type="button" class="button primary">변환 <span aria-hidden="true">→</span></button>
+      </div>
+      <p id="mode-note" class="helper">SIC: PASS 1 → PASS 2 → H/T/E 목적 파일. 라벨 없는 명령 앞의 공백을 유지하세요.</p>
+      <div class="workspace">
+        <article class="card source-card">
+          <div class="card-heading"><div><span class="section-number">A</span><h2>소스 코드</h2></div><span id="source-name" class="mono muted">source.asm</span></div>
+          <label for="source" class="sr-only">ASM 소스 코드</label><textarea id="source" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off" placeholder="      LDA VALUE"></textarea>
+          <div class="editor-footer"><span>ASM / UTF-8</span><span id="line-count">0 lines</span></div>
+        </article>
+        <article class="card output-card">
+          <div class="card-heading"><div><span class="section-number">B</span><h2>어셈블 결과</h2></div><span id="assembly-status" class="status-chip">변환 대기</span></div>
+          <div id="metadata" class="metadata"><span>START <b>—</b></span><span>LENGTH <b>—</b></span><span>MODE <b>—</b></span></div>
+          <div class="section-heading"><h3>리스팅</h3><span>주소 / 원본 / 목적 코드</span></div>
+          <div class="table-scroll listing-scroll"><table><thead><tr><th>줄</th><th>주소</th><th>라벨</th><th>연산</th><th>피연산자</th><th>목적 코드</th></tr></thead><tbody id="listing"><tr><td colspan="6" class="empty-cell">변환하면 실제 리스팅이 표시됩니다.</td></tr></tbody></table></div>
+          <div class="section-heading"><h3>목적 파일</h3><a id="download-object" class="text-link" hidden>다운로드 ↗</a></div>
+          <pre id="object-code" class="object-code">H / T / E 레코드가 여기에 표시됩니다.</pre>
+          <details class="symbols"><summary>심볼 테이블</summary><div class="table-scroll"><table><thead><tr><th>심볼</th><th>주소</th></tr></thead><tbody id="symbols"></tbody></table></div></details>
+          <div class="result-footer"><p id="transfer-note">성공한 기본 SIC 결과를 에뮬레이터에서 실행할 수 있습니다.</p><button id="transfer" type="button" class="button secondary" disabled>에뮬레이터로 가져오기 →</button></div>
+        </article>
+      </div>
+      <details id="diagnostic-panel" class="diagnostic card"><summary>변환 진단 · CLI 종료 코드</summary><pre id="assembly-diagnostics">아직 실행한 명령이 없습니다.</pre></details>
+    </section>
+    <section id="emulator-panel" role="tabpanel" aria-labelledby="emulator-tab" hidden>
+      <div class="run-banner"><div><p class="eyebrow">CURRENT OBJECT</p><h2 id="run-object">목적 파일을 먼저 생성하세요.</h2><p id="execution-note">어셈블러 탭에서 기본 SIC 소스를 변환하면 자동으로 연결됩니다.</p></div><span class="status-chip">Step: 다음 단계</span></div>
+      <div class="toolbar run-toolbar">
+        <div class="field"><label for="step-limit">명령 수 한도 (십진수)</label><input id="step-limit" type="number" value="100000" min="1" max="100000" step="1"></div>
+        <div class="field stdin-field"><label for="stdin">장치 입력 (UTF-8, 선택)</label><input id="stdin" type="text" placeholder="RD 명령에 전달할 입력"></div>
+        <button id="run" type="button" class="button primary" disabled>Run <span aria-hidden="true">▶</span></button>
+      </div>
+      <p class="helper">Run은 매번 처음부터 실행합니다. 종료 후 실제 상태를 표시하며, 오류 시 중간 상태는 제공하지 않습니다.</p>
+      <div id="registers" class="register-grid" aria-label="최종 레지스터"></div>
+      <div class="memory-layout">
+        <article class="card">
+          <div class="card-heading"><div><span class="section-number">C</span><h2>메모리</h2></div><span class="mono muted">32 KiB / HEX + ASCII</span></div>
+          <div class="memory-controls"><div class="field"><label for="memory-start">시작 주소 (HEX)</label><input id="memory-start" value="100C" maxlength="4"></div><div class="field"><label for="memory-length">표시 길이 (HEX, 최대 100)</label><input id="memory-length" value="30" maxlength="3"></div><button id="view-memory" type="button" class="button secondary">범위 보기</button></div>
+          <p id="memory-error" class="inline-error" role="status"></p>
+          <div class="table-scroll"><table class="memory-table"><thead><tr><th>주소</th><th>바이트 (HEX)</th><th>ASCII</th></tr></thead><tbody id="memory"><tr><td colspan="3" class="empty-cell">Run 완료 후 메모리를 확인하세요.</td></tr></tbody></table></div>
+          <p class="helper inset">메모리 표시 범위를 바꿔도 프로그램은 다시 실행하지 않습니다.</p>
+        </article>
+        <article class="card run-output"><div class="card-heading"><div><span class="section-number">D</span><h2>실행 출력</h2></div></div><h3>상태 · 오류</h3><pre id="run-diagnostics">아직 실행하지 않았습니다.</pre><h3>장치 출력</h3><pre id="device-output">—</pre><h3>장치 출력 HEX</h3><pre id="device-hex">—</pre></article>
+      </div>
+    </section>
+    <footer class="page-footer"><span>기본 SIC · 24-bit registers · 32 KiB memory</span><span>실제 C CLI 결과 / Step 및 SIC/XE 실행 미지원</span></footer>
+  </main>
+</body>
+</html>

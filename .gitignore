@@ -1,0 +1,11 @@
+/build/
+
+# Local demo outputs
+/ui/runs/
+/ui/**/__pycache__/
+
+# Generated coursework artifacts (kept locally)
+/results/
+/logs/
+/submission/
+.DS_Store

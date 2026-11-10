@@ -1,0 +1,12 @@
+.git
+.agents
+.codex
+.aws
+build
+results
+logs
+report
+submission
+ui/runs
+**/__pycache__
+**/*.pyc

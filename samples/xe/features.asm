@@ -1,0 +1,20 @@
+XE START 1000
+FIRST CLEAR X
+      LDA #5
+      +LDB #FAR
+      BASE FAR
+      LDA FAR
+      LDA @PTR
+      LDCH TEXT,X
+      ADDR A,X
+      SHIFTL X,16
+      FIX
+      +JSUB SUBRTN
+      J FIRST
+PTR WORD 0
+TEXT BYTE C'AB'
+      NOBASE
+GAP RESB 4096
+FAR WORD 7
+SUBRTN RSUB
+      END FIRST
