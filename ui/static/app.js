@@ -1,7 +1,6 @@
 'use strict';
 const $ = id => document.getElementById(id);
-const state = {revision: 0, sampleRequest: 0, samples: [], job: null, run: null, busy: false};
-const registerNames = ['A', 'X', 'L', 'PC', 'CC', 'STEPS'];
+const state = { revision: 0, sampleRequest: 0, samples: [], job: null, busy: false };
 
 function message(text, kind = '') { $('notice').textContent = text; $('notice').className = `notice ${kind}`; }
 function setBusy(busy) {
@@ -9,12 +8,6 @@ function setBusy(busy) {
   $('assemble').disabled = busy;
   $('mode').disabled = busy;
   $('sample').disabled = busy;
-  updateButtons();
-}
-function updateButtons() {
-  const runnable = state.job?.success && state.job.mode === 'sic';
-  $('run').disabled = state.busy || !runnable;
-  $('transfer').disabled = state.busy || !runnable;
 }
 function placeholder(body, columns, text) {
   const row = document.createElement('tr'), cell = document.createElement('td');
@@ -28,160 +21,293 @@ function tableRows(body, rows) {
     return row;
   }));
 }
-function renderRegisters() {
-  $('registers').replaceChildren(...registerNames.map(name => {
-    const item = document.createElement('div'); item.className = 'register';
-    const label = document.createElement('p'); label.textContent = name;
-    const value = document.createElement('strong'); value.id = `register-${name}`;
-    const actual = state.run?.registers?.[name]; value.textContent = actual === undefined ? '—' : String(actual);
-    item.append(label, value); return item;
-  }));
-}
-function clearRun() {
-  state.run = null; renderRegisters();
-  placeholder($('memory'), 3, 'Run 완료 후 메모리를 확인하세요.');
-  $('memory-error').textContent = '';
-  $('run-diagnostics').textContent = '아직 실행하지 않았습니다.';
-  $('device-output').textContent = '—'; $('device-hex').textContent = '—';
-}
-function describeObject() {
-  const job = state.job;
-  $('run-object').textContent = job?.success ? `${job.mode === 'sic' ? 'SIC · p2.obj' : 'SIC/XE · xe.obj'} / ${job.jobId.slice(0, 8)}` : '목적 파일을 먼저 생성하세요.';
-  $('execution-note').textContent = job?.mode === 'sicxe'
-    ? 'SIC/XE는 어셈블만 지원합니다. 현재 실행기는 기본 SIC 전용입니다.'
-    : job?.success ? '방금 생성한 목적 파일이 연결되었습니다. Run으로 초기 상태부터 실행하세요.'
-    : '어셈블러 탭에서 기본 SIC 소스를 변환하면 자동으로 연결됩니다.';
-}
+
 function invalidate() {
   state.revision++;
-  state.job = null; clearRun(); describeObject(); updateButtons();
-  $('assembly-status').textContent = '변환 대기'; $('assembly-status').className = 'status-chip';
-  placeholder($('listing'), 6, '변환하면 실제 리스팅이 표시됩니다.');
+  state.job = null;
+  $('anim-panel').hidden = true;
+  stopAnim();
+  $('assembly-status').textContent = '변환 대기'; $('assembly-status').className = 'status-text';
+  placeholder($('listing'), 6, '—');
   $('symbols').replaceChildren();
-  $('object-code').textContent = 'H / T / E 레코드가 여기에 표시됩니다.';
-  $('metadata').replaceChildren(...['START', 'LENGTH', 'MODE'].map(key => {const span = document.createElement('span'); span.textContent = `${key} —`; return span;}));
+  $('object-code').textContent = '—';
+  $('metadata').replaceChildren(...['시작 주소', '길이', '모드'].map(key => {
+    const span = document.createElement('span'); span.textContent = `${key} —`; return span;
+  }));
   $('download-object').hidden = true; $('download-object').removeAttribute('href');
   $('assembly-diagnostics').textContent = '소스 또는 모드가 바뀌었습니다. 다시 변환하세요.';
-  $('transfer-note').textContent = '성공한 기본 SIC 결과를 에뮬레이터에서 실행할 수 있습니다.';
-  $('line-count').textContent = `${$('source').value.split('\n').length} lines`;
+  $('line-count').textContent = `${$('source').value.split('\n').length}줄`;
 }
+
 async function api(path, body) {
-  const response = await fetch(path, body === undefined ? {} : {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+  const response = await fetch(path, body === undefined ? {} : { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   const result = await response.json();
   if (!response.ok) throw new Error(result.error || `HTTP ${response.status}`);
   return result;
 }
+
 function selectSample() {
   const sample = state.samples.find(item => item.id === $('sample').value);
   if (!sample) return;
   $('source').value = sample.source;
   $('source-name').textContent = `${sample.id}.asm`;
-  $('memory-start').value = sample.memoryStart; $('memory-length').value = sample.memoryLength;
-  invalidate(); message('샘플을 확인한 뒤 변환하세요.');
+  $('sample-guide').textContent = sample.guide || '';
+  invalidate(); message('');
 }
-async function loadSamples() {
+
+async function loadSamples(preferredId) {
   const request = ++state.sampleRequest;
   invalidate(); setBusy(true);
-  $('mode-note').textContent = $('mode').value === 'sicxe'
-    ? 'SIC/XE: 형식 1~4와 M 레코드를 지원합니다. SIC/XE 목적 파일 실행 및 Step은 미지원입니다.'
-    : 'SIC: PASS 1 → PASS 2 → H/T/E 목적 파일. 라벨 없는 명령 앞의 공백을 유지하세요.';
   try {
     const result = await api(`/api/samples?mode=${$('mode').value}`);
     if (request !== state.sampleRequest) return;
     state.samples = result.samples;
-    $('sample').replaceChildren(...state.samples.map(sample => { const option = document.createElement('option'); option.value = sample.id; option.textContent = `${sample.id} · ${sample.title}`; return option; }));
+    $('sample').replaceChildren(...state.samples.map(sample => {
+      const option = document.createElement('option'); option.value = sample.id;
+      option.textContent = `${sample.id} · ${sample.title}`; return option;
+    }));
+    if (preferredId && state.samples.some(s => s.id === preferredId)) $('sample').value = preferredId;
     selectSample();
+    await assembleCurrent();
   } catch (error) { message(error.message, 'error'); }
   finally { if (request === state.sampleRequest) setBusy(false); }
 }
-function showTab(name) {
-  for (const tab of ['assembler', 'emulator']) {
-    const active = name === tab;
-    $(`${tab}-tab`).setAttribute('aria-selected', String(active));
-    $(`${tab}-tab`).tabIndex = active ? 0 : -1;
-    $(`${tab}-panel`).hidden = !active;
-  }
-}
+
 function renderAssembly(job) {
-  state.job = job; clearRun(); describeObject(); updateButtons();
+  state.job = job;
   $('assembly-status').textContent = job.success ? '변환 완료' : '변환 오류';
-  $('assembly-status').className = `status-chip ${job.success ? 'ok' : 'bad'}`;
-  $('metadata').replaceChildren(...[['START', job.metadata.START], ['LENGTH', job.metadata.LENGTH], ['MODE', job.mode.toUpperCase()]].map(([key, value]) => { const span = document.createElement('span'); span.textContent = `${key} `; const b = document.createElement('b'); b.textContent = value || '—'; span.append(b); return span; }));
-  if (job.listing.length) tableRows($('listing'), job.listing.map(row => [row.line, row.address, row.label, row.operation, row.operand, row.objectCode]));
-  else placeholder($('listing'), 6, '출력된 리스팅이 없습니다. 진단을 확인하세요.');
+  $('assembly-status').className = `status-text ${job.success ? 'ok' : 'bad'}`;
+  $('metadata').replaceChildren(...[
+    ['시작 주소', job.metadata.START],
+    ['길이', job.metadata.LENGTH],
+    ['모드', job.mode.toUpperCase()]
+  ].map(([key, value]) => {
+    const span = document.createElement('span'); span.textContent = `${key} `;
+    const b = document.createElement('b'); b.textContent = value || '—'; span.append(b); return span;
+  }));
+  if (job.listing.length) {
+    tableRows($('listing'), job.listing.map(row => [row.line, row.address, row.label, row.operation, row.operand, row.objectCode]));
+  } else {
+    placeholder($('listing'), 6, '출력된 리스팅이 없습니다. 진단을 확인하세요.');
+  }
   tableRows($('symbols'), job.symbols.map(row => [row.label, row.address]));
   $('object-code').textContent = job.objectCode || '생성된 목적 코드가 없습니다.';
-  $('assembly-diagnostics').textContent = job.stages.map(stage => `${stage.program}: 종료 코드 ${stage.exitCode}`).join('\n') + '\n\n' + (job.diagnostics.join('\n') || '오류 없음');
+  $('assembly-diagnostics').textContent = job.stages.map(s => `${s.program}: 종료 코드 ${s.exitCode}`).join('\n') + '\n\n' + (job.diagnostics.join('\n') || '오류 없음');
   $('diagnostic-panel').open = !job.success;
   $('download-object').hidden = !job.success;
   if (job.success) $('download-object').href = `/api/jobs/${job.jobId}/artifacts/object`;
-  $('transfer-note').textContent = job.mode === 'sicxe' ? 'SIC/XE 목적 파일은 기본 SIC 에뮬레이터에서 실행할 수 없습니다.' : job.success ? '기본 SIC 목적 파일이 에뮬레이터에 연결되었습니다.' : '오류를 수정하고 다시 변환하세요.';
-  message(job.success ? '변환 완료. 리스팅과 목적 코드를 확인하세요.' : '변환에 실패했습니다. 아래 CLI 진단을 확인하세요.', job.success ? 'success' : 'error');
+  message(job.success ? '변환 완료' : '변환 실패. 오류 내용을 확인하세요.', job.success ? 'success' : 'error');
+  prepareAnim(job);
 }
-$('assemble').addEventListener('click', async () => {
+
+async function assembleCurrent() {
   invalidate();
   const revision = state.revision;
-  setBusy(true); message('C 어셈블러로 변환 중입니다…');
+  setBusy(true); message('변환 중');
   try {
-    const job = await api('/api/assemble', {mode: $('mode').value, source: $('source').value});
+    const job = await api('/api/assemble', { mode: $('mode').value, source: $('source').value });
     if (revision === state.revision) renderAssembly(job);
     else message('요청 중 소스가 변경되었습니다. 현재 소스를 다시 변환하세요.');
-  } catch (error) { if (revision === state.revision) {state.job = null; clearRun(); describeObject(); message(error.message, 'error');} }
-  finally { setBusy(false); }
-});
-function renderMemory() {
-  if (!state.run?.memoryHex) return;
-  const rawStart = $('memory-start').value.trim(), rawLength = $('memory-length').value.trim();
-  const start = parseInt(rawStart, 16), length = parseInt(rawLength, 16);
-  if (!/^[0-9a-f]{1,4}$/i.test(rawStart) || !/^[0-9a-f]{1,3}$/i.test(rawLength) || start >= 32768 || length < 1 || length > 256 || start + length > 32768) {
-    $('memory-error').textContent = '주소는 0000~7FFF, 길이는 1~100(HEX), 범위 끝은 8000 이하여야 합니다.'; return;
-  }
-  $('memory-error').textContent = '';
-  const rows = [];
-  for (let offset = 0; offset < length; offset += 16) {
-    const address = start + offset;
-    const hex = state.run.memoryHex.slice(address * 2, Math.min(address + 16, start + length) * 2);
-    const bytes = hex.match(/../g) || [];
-    rows.push([address.toString(16).toUpperCase().padStart(4, '0'), bytes.join(' '), bytes.map(byte => {const value = parseInt(byte, 16); return value >= 32 && value <= 126 ? String.fromCharCode(value) : '.';}).join('')]);
-  }
-  tableRows($('memory'), rows);
+  } catch (error) {
+    if (revision === state.revision) { state.job = null; message(error.message, 'error'); }
+  } finally { setBusy(false); }
 }
-$('run').addEventListener('click', async () => {
-  const job = state.job, revision = state.revision;
-  if (!job?.success || job.mode !== 'sic') return;
-  const stepLimit = Number($('step-limit').value);
-  if (!Number.isInteger(stepLimit) || stepLimit < 1 || stepLimit > 100000) {message('명령 수 한도는 1~100000 사이의 정수여야 합니다.', 'error'); return;}
-  setBusy(true); clearRun(); message('기본 SIC 목적 파일 실행 중입니다…');
-  try {
-    const result = await api('/api/run', {jobId: job.jobId, stepLimit, stdin: $('stdin').value});
-    if (revision !== state.revision) return;
-    state.run = result; renderRegisters(); renderMemory();
-    $('run-diagnostics').textContent = result.success ? `정상 종료 · ${result.registers.STEPS} instructions\n초기 L=FFFFFF → 최상위 RSUB 반환\nRun ID: ${result.runId.slice(0, 8)}` : `실행 오류 · 종료 코드 ${result.exitCode}\n${result.diagnostics}\n중간 레지스터·메모리는 제공되지 않습니다.`;
-    $('device-output').textContent = result.deviceOutput || '(출력 없음)'; $('device-hex').textContent = result.deviceHex || '—';
-    message(result.success ? '실행 완료. 실제 최종 레지스터와 메모리를 확인하세요.' : `실행 오류: ${result.diagnostics}`, result.success ? 'success' : 'error');
-  } catch (error) { if (revision === state.revision) {$('run-diagnostics').textContent = error.message; message(error.message, 'error');} }
-  finally { setBusy(false); }
-});
-$('source').addEventListener('input', () => {invalidate(); message('소스가 변경되었습니다. 다시 변환하세요.');});
-$('mode').addEventListener('change', loadSamples);
+
+$('assemble').addEventListener('click', assembleCurrent);
+$('source').addEventListener('input', () => { $('sample').value = ''; $('sample-guide').textContent = '소스를 수정했습니다. 변환 후 결과를 확인하세요.'; invalidate(); message('변경됨'); });
+$('mode').addEventListener('change', () => loadSamples());
 $('sample').addEventListener('change', selectSample);
-$('view-memory').addEventListener('click', renderMemory);
 $('asm-file').addEventListener('change', async event => {
   const file = event.target.files[0], revision = state.revision;
   event.target.value = '';
   if (!file) return;
-  if (!/\.asm$/i.test(file.name) || file.size > 65536) {message('.asm 파일(최대 64 KiB)을 선택하세요.', 'error'); return;}
+  if (!/\.asm$/i.test(file.name) || file.size > 65536) { message('.asm 파일(최대 64 KiB)을 선택하세요.', 'error'); return; }
   try {
     const source = await file.text();
     if (revision !== state.revision) return;
     $('source').value = source; $('source-name').textContent = file.name;
-    $('sample').value = ''; invalidate(); message(`${file.name} 파일을 열었습니다. 모드를 확인하고 변환하세요.`);
-  } catch (error) {message(`파일을 열지 못했습니다: ${error.message}`, 'error');}
+    $('sample').value = ''; $('sample-guide').textContent = ''; invalidate(); message('');
+  } catch (error) { message(`파일을 열지 못했습니다: ${error.message}`, 'error'); }
 });
-for (const name of ['assembler', 'emulator']) {
-  $(`${name}-tab`).addEventListener('click', () => showTab(name));
-  $(`${name}-tab`).addEventListener('keydown', event => {if (['ArrowLeft', 'ArrowRight'].includes(event.key)) {event.preventDefault(); const next = name === 'assembler' ? 'emulator' : 'assembler'; showTab(next); $(`${next}-tab`).focus();}});
+
+// ─── Assembler process animation ────────────────────────────────────────────
+
+const anim = { job: null, phase: 'pass1', index: -1, playing: false, timer: null };
+
+function stopAnim() {
+  clearTimeout(anim.timer); anim.timer = null; anim.playing = false;
+  $('anim-play').textContent = '▶ 재생';
 }
-$('transfer').addEventListener('click', () => {showTab('emulator'); $('run').focus();});
-renderRegisters();
-loadSamples();
+
+function getSteps() {
+  if (!anim.job) return [];
+  return anim.phase === 'pass1' ? (anim.job.pass1Steps || []) : (anim.job.listing || []);
+}
+
+function prepareAnim(job) {
+  anim.job = job;
+  if (!job.success || !job.pass1Steps?.length) { $('anim-panel').hidden = true; return; }
+  $('anim-panel').hidden = false;
+  switchAnimPhase('pass1');
+  $('anim-panel').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+}
+
+function switchAnimPhase(phase) {
+  stopAnim();
+  anim.phase = phase;
+  anim.index = -1;
+  $('anim-btn-pass1').classList.toggle('anim-phase-active', phase === 'pass1');
+  $('anim-btn-pass2').classList.toggle('anim-phase-active', phase === 'pass2');
+  $('anim-rows').replaceChildren();
+  $('anim-symrows').replaceChildren();
+  if (phase === 'pass1') {
+    $('anim-thead').innerHTML = '<tr><th>주소</th><th>라벨</th><th>연산</th><th>피연산자</th></tr>';
+    $('anim-table-title').textContent = 'Pass 1 · 중간 파일';
+    $('anim-sym-title').textContent = '심볼 테이블 (등록 과정)';
+  } else {
+    $('anim-thead').innerHTML = '<tr><th>줄</th><th>주소</th><th>라벨</th><th>연산</th><th>피연산자</th><th>목적 코드</th></tr>';
+    $('anim-table-title').textContent = 'Pass 2 · 리스팅';
+    $('anim-sym-title').textContent = '심볼 테이블 (조회 가능)';
+    if (anim.job?.symbols?.length) {
+      for (const sym of anim.job.symbols) {
+        const tr = document.createElement('tr');
+        for (const val of [sym.label, sym.address]) { const td = document.createElement('td'); td.textContent = val; tr.append(td); }
+        $('anim-symrows').append(tr);
+      }
+    }
+  }
+  $('anim-desc').textContent = '재생 버튼을 눌러 어셈블 과정을 단계별로 확인하세요.';
+  $('anim-step-label').textContent = '—';
+  const total = getSteps().length;
+  $('anim-position').textContent = total > 0 ? `0 / ${total}` : '준비됨';
+  const hasSteps = total > 0;
+  $('anim-play').disabled = !hasSteps;
+  $('anim-next').disabled = !hasSteps;
+  $('anim-rewind').disabled = !hasSteps;
+}
+
+function pass1Desc(step, idx) {
+  const steps = anim.job.pass1Steps;
+  const op = step.operation.toUpperCase();
+  const next = steps[idx + 1];
+  const curHex = parseInt(step.address, 16);
+  const nextHex = next ? parseInt(next.address, 16) : null;
+  const inc = nextHex !== null ? nextHex - curHex : null;
+
+  if (op === 'START') return `LOCCTR 초기화 → ${step.address}H\n프로그램 이름: ${step.label || '(없음)'}`;
+  if (op === 'END') return `어셈블 종료\n실행 시작 레이블: ${step.operand || '(없음)'}`;
+
+  const lines = [`현재 주소: ${step.address}H  명령: ${step.operation}${step.operand ? ' ' + step.operand : ''}`];
+  if (inc !== null && inc > 0) {
+    lines.push(`LOCCTR: ${step.address}H  +${inc}바이트  →  ${next.address}H`);
+  } else if (inc === 0) {
+    lines.push('LOCCTR 변화 없음');
+  }
+  if (step.label) lines.push(`라벨 '${step.label}' → 주소 ${step.address}H  심볼 테이블 등록`);
+  return lines.join('\n');
+}
+
+function pass2Desc(step) {
+  const op = step.operation.toUpperCase();
+  if (op === 'START') return `어셈블러 지시어 (LOCCTR 설정)\n프로그램 이름: ${step.label || '—'}  시작 주소: ${step.address}H`;
+  if (op === 'END') return `어셈블 종료\n목적 코드 E 레코드 작성 완료`;
+  if (op === 'RESB' || op === 'RESW') return `예약 영역 — 목적 코드 없음\n주소 ${step.address}H에 ${step.operand}${op === 'RESW' ? '워드(×3바이트)' : '바이트'} 예약`;
+
+  const lines = [`주소: ${step.address}H  명령: ${step.operation}${step.operand ? ' ' + step.operand : ''}`];
+  if (step.objectCode) {
+    lines.push(`목적 코드 생성: ${step.objectCode}`);
+    const rawOp = (step.operand || '').replace(/,X$/i, '').trim();
+    const sym = rawOp && anim.job.symbols.find(s => s.label === rawOp);
+    if (sym) lines.push(`피연산자 '${sym.label}' 심볼 조회 → 주소 ${sym.address}H`);
+  } else {
+    lines.push('목적 코드 없음');
+  }
+  return lines.join('\n');
+}
+
+function paintAnimStep() {
+  const steps = getSteps();
+  const idx = anim.index;
+  if (idx < 0 || idx >= steps.length) return;
+  const step = steps[idx];
+  $('anim-position').textContent = `${idx + 1} / ${steps.length}`;
+
+  const tr = document.createElement('tr');
+  tr.classList.add('anim-row-new');
+
+  if (anim.phase === 'pass1') {
+    for (const val of [step.address, step.label, step.operation, step.operand]) {
+      const td = document.createElement('td'); td.textContent = val; tr.append(td);
+    }
+    $('anim-step-label').textContent = `${step.address}H  ${step.operation}${step.operand ? '  ' + step.operand : ''}`;
+    $('anim-desc').textContent = pass1Desc(step, idx);
+
+    const op = step.operation.toUpperCase();
+    const isSymbol = step.label && op !== 'START' && op !== 'END';
+    if (isSymbol && anim.job.symbols.find(s => s.label === step.label)) {
+      const symTr = document.createElement('tr');
+      symTr.classList.add('anim-row-new');
+      for (const val of [step.label, step.address]) { const td = document.createElement('td'); td.textContent = val; symTr.append(td); }
+      $('anim-symrows').append(symTr);
+      setTimeout(() => symTr.classList.remove('anim-row-new'), 900);
+    }
+  } else {
+    for (const val of [step.line, step.address, step.label, step.operation, step.operand, step.objectCode]) {
+      const td = document.createElement('td'); td.textContent = val; tr.append(td);
+    }
+    $('anim-step-label').textContent = `${step.address}H  ${step.operation}${step.operand ? '  ' + step.operand : ''}`;
+    $('anim-desc').textContent = pass2Desc(step);
+
+    const rawOp = (step.operand || '').replace(/,X$/i, '').trim();
+    if (rawOp) {
+      const symRows = $('anim-symrows').querySelectorAll('tr');
+      for (const symRow of symRows) {
+        if (symRow.firstChild?.textContent === rawOp) {
+          symRow.classList.add('anim-sym-hl');
+          setTimeout(() => symRow.classList.remove('anim-sym-hl'), 900);
+          break;
+        }
+      }
+    }
+  }
+
+  $('anim-rows').append(tr);
+  tr.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  setTimeout(() => tr.classList.remove('anim-row-new'), 900);
+}
+
+function advanceAnim() {
+  const steps = getSteps();
+  if (anim.index + 1 >= steps.length) { stopAnim(); return false; }
+  anim.index++;
+  paintAnimStep();
+  return anim.index + 1 < steps.length;
+}
+
+function tickAnim() {
+  if (advanceAnim()) anim.timer = setTimeout(tickAnim, Number($('anim-speed').value));
+  else stopAnim();
+}
+
+$('anim-play').addEventListener('click', () => {
+  if (anim.playing) { stopAnim(); return; }
+  anim.playing = true;
+  $('anim-play').textContent = '⏸ 일시정지';
+  anim.timer = setTimeout(tickAnim, Number($('anim-speed').value));
+});
+$('anim-next').addEventListener('click', () => { stopAnim(); advanceAnim(); });
+$('anim-rewind').addEventListener('click', () => { if (anim.job) switchAnimPhase(anim.phase); });
+$('anim-btn-pass1').addEventListener('click', () => { if (anim.job) switchAnimPhase('pass1'); });
+$('anim-btn-pass2').addEventListener('click', () => { if (anim.job) switchAnimPhase('pass2'); });
+
+// ─── Init ────────────────────────────────────────────────────────────────────
+
+async function initialize() {
+  setBusy(true);
+  try {
+    await loadSamples('01_basic');
+  } catch (error) { message(error.message, 'error'); }
+  finally { setBusy(false); }
+}
+
+initialize();

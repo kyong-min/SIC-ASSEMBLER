@@ -4,14 +4,16 @@ static int32_t signed24(uint32_t v) {return v&0x800000u?(int32_t)v-16777216:(int
 static uint32_t word(const Machine *m,uint32_t a) {return (uint32_t)m->memory[a]<<16|(uint32_t)m->memory[a+1]<<8|m->memory[a+2];}
 static void store(Machine *m,uint32_t a,uint32_t v) {m->memory[a]=(uint8_t)(v>>16);m->memory[a+1]=(uint8_t)(v>>8);m->memory[a+2]=(uint8_t)v;}
 static int cmp(uint32_t a,uint32_t b) {return (signed24(a)>signed24(b))-(signed24(a)<signed24(b));}
-int sic_run(Machine *m,unsigned long limit) {
+int sic_run_observed(Machine *m,unsigned long limit,SicObserver observer,void *context) {
+    Machine before;
     while(m->pc!=SIC_RETURN) {
         uint32_t old=m->pc,op,address,value=0;
         if(m->steps>=limit) {fprintf(stderr,"step limit exceeded\n");return 0;}
         if(m->pc>SIC_MEMORY-3) goto bounds;
+        if(observer) before=*m;
         op=m->memory[m->pc];address=((uint32_t)m->memory[m->pc+1]<<8)|m->memory[m->pc+2];
         m->pc+=3; ++m->steps;
-        if(op==0x4C) {m->pc=m->l;continue;}
+        if(op==0x4C) {m->pc=m->l;if(observer) observer(&before,m,context);continue;}
         if(address&0x8000) address=(address&0x7FFF)+m->x;
         if(address>=SIC_MEMORY) goto bounds;
         switch(op) {
@@ -58,7 +60,10 @@ int sic_run(Machine *m,unsigned long limit) {
             if(putchar((int)(m->a&0xFF))==EOF) {fprintf(stderr,"device output failed\n");return 0;}break;
         default:fprintf(stderr,"unsupported SIC opcode %02" PRIX32 " at %04" PRIX32 "\n",op,old);return 0;
         }
+        if(observer) observer(&before,m,context);
     }
     return 1;
 bounds:fprintf(stderr,"SIC memory address out of range\n");return 0;
 }
+
+int sic_run(Machine *m,unsigned long limit) {return sic_run_observed(m,limit,NULL,NULL);}

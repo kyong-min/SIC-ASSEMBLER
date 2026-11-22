@@ -102,7 +102,7 @@ if __name__ == '__main__':
     parser.add_argument('--port', type=int, default=8000)
     args = parser.parse_args()
     with make_server(args.host, args.port) as server:
-        print(f'SIC Lab: http://{args.host}:{args.port}', flush=True)
+        print(f'SIC 어셈블러: http://{args.host}:{args.port}', flush=True)
         try:
             server.serve_forever()
         except KeyboardInterrupt:

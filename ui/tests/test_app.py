@@ -49,6 +49,59 @@ class AppTests(unittest.TestCase):
     def sample(self, name, mode='sic'):
         return next(s for s in self.backend.samples(mode) if s['id'] == name)
 
+    def test_10_interactive_samples_expected_results(self):
+        cases = [
+            ('04_arithmetic', '000009', '000000', '0021', '000009', ''),
+            ('05_loop_sum', '00000F', '000005', '001E', '00000F', ''),
+            ('06_branch', '000001', '000000', '0024', '000001', ''),
+            ('07_hello', '00004F', '000005', '0019', '48454C4C4F', 'HELLO'),
+            ('08_echo', '000041', '000000', '0014', '41', 'A'),
+        ]
+        for name, a, x, address, memory, output in cases:
+            with self.subTest(sample=name):
+                sample = self.sample(name)
+                self.assertTrue(sample['guide'])
+                job = self.backend.assemble('sic', sample['source'])
+                self.assertTrue(job['success'], job)
+                result = self.backend.run(job['jobId'], 100000, sample['stdin'])
+                self.assertTrue(result['success'], result)
+                self.assertEqual(result['registers']['A'], a)
+                self.assertEqual(result['registers']['X'], x)
+                start = int(address, 16) * 2
+                self.assertEqual(result['memoryHex'][start:start + len(memory)], memory)
+                self.assertEqual(result['deviceOutput'], output)
+        source = self.sample('06_branch')['source'].replace('LEFT WORD 9', 'LEFT WORD 2')
+        job = self.backend.assemble('sic', source)
+        self.assertTrue(job['success'], job)
+        self.assertEqual(self.backend.run(job['jobId'])['registers']['A'], '000000')
+
+    def test_11_trace_replays_real_execution(self):
+        for name in ('04_arithmetic', '05_loop_sum', '06_branch', '07_hello', '08_echo'):
+            with self.subTest(sample=name):
+                sample = self.sample(name)
+                job = self.backend.assemble('sic', sample['source'])
+                result = self.backend.run(job['jobId'], stdin=sample['stdin'])
+                memory = bytearray.fromhex(result['initialMemory'])
+                previous = None
+                output = bytearray()
+                for step in result['trace']:
+                    if previous is not None:
+                        self.assertEqual(step['before'], previous)
+                    self.assertEqual(memory[step['pc']], step['opcode'])
+                    if step['opcode'] == 0xDC:
+                        output.append(step['before'][0] & 255)
+                    for address, value in step['changes']:
+                        memory[address] = value
+                    previous = step['after']
+                self.assertEqual(memory.hex().upper(), result['memoryHex'])
+                self.assertEqual(output.hex().upper(), result['deviceHex'])
+                self.assertEqual(len(result['trace']), result['registers']['STEPS'])
+                self.assertEqual(previous[:4], [int(result['registers'][k], 16) for k in ('A', 'X', 'L', 'PC')])
+                self.assertFalse(result['traceTruncated'])
+                if name == '04_arithmetic':
+                    add = next(step for step in result['trace'] if step['opcode'] == 0x18)
+                    self.assertEqual((add['before'][0], add['after'][0]), (12, 20))
+
     def request(self, path, body=None, headers=None):
         if self.http_server is None:
             self.skipTest('HTTP port binding is restricted in this environment')

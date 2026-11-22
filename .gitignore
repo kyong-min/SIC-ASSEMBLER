@@ -9,3 +9,5 @@
 /logs/
 /submission/
 .DS_Store
+/.venv-desktop/
+/dist/

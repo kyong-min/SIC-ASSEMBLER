@@ -11,10 +11,26 @@ ROOT = Path(__file__).resolve().parent.parent
 SAMPLE_SPECS = {
     'sic': [('01_basic', '기본 명령·전방 참조', 'samples/01_basic.asm', '100C', '30'),
             ('02_index', '반복·인덱스 주소', 'samples/02_index.asm', '201B', '30'),
-            ('03_storage', 'BYTE·예약 영역', 'samples/03_storage.asm', '0000', '30')],
+            ('03_storage', 'BYTE·예약 영역', 'samples/03_storage.asm', '0000', '30'),
+            ('04_arithmetic', '사칙연산 → 9', 'samples/04_arithmetic.asm', '0021', '3'),
+            ('05_loop_sum', '반복 덧셈 → 15', 'samples/05_loop_sum.asm', '001E', '3'),
+            ('06_branch', '비교·조건 분기 → 1', 'samples/06_branch.asm', '0024', '3'),
+            ('07_hello', '문자 출력 → HELLO', 'samples/07_hello.asm', '0019', '5'),
+            ('08_echo', '키보드 입력 → 한 글자 출력', 'samples/08_echo.asm', '0014', '1')],
     'sicxe': [('xe_features', 'SIC/XE 형식·주소 지정', 'samples/xe/features.asm', '0000', '30')],
 }
 MEMORY_SIZE = 32768
+SAMPLE_GUIDES = {
+    '01_basic': '7을 읽어 RESULT에 저장합니다. A=000007, 메모리 100C에 00 00 07이 보이면 성공입니다.',
+    '02_index': '인덱스 X로 ABC를 복사합니다. X=000003, 메모리 201B에 41 42 43 (ABC)이 보이면 성공입니다.',
+    '03_storage': '문자·16진 상수와 예약 영역 예제입니다. 메모리 0000은 45 4F 46 F1로 시작하고 실행은 RSUB 한 번으로 끝납니다.',
+    '04_arithmetic': '(12 + 8 − 5) × 3 ÷ 5를 계산합니다. A=000009, 메모리 0021에 00 00 09가 보이면 성공입니다.',
+    '05_loop_sum': '3을 5번 더합니다. A=00000F (십진수 15), X=000005, 메모리 001E에 00 00 0F가 보이면 성공입니다.',
+    '06_branch': '9와 3을 비교해서 큰 경우 1을 저장합니다. A=000001, 메모리 0024에 00 00 01이 보이면 성공입니다. LEFT를 2로 바꿔 다시 변환하면 결과는 0입니다.',
+    '07_hello': '문자를 출력 장치에 하나씩 씁니다. 실행 결과의 장치 출력에 HELLO, HEX에 48 45 4C 4C 4F가 보이면 성공입니다.',
+    '08_echo': '입력의 첫 바이트를 읽어 그대로 출력합니다. 기본 입력 A는 장치 출력 A, 메모리 0014의 41로 확인합니다. 실행 설정에서 다른 영문자로 바꿔 보세요.',
+    'xe_features': 'SIC/XE 형식과 주소 지정을 확인하는 어셈블 전용 예제입니다. 에뮬레이터 실행은 기본 SIC 샘플을 선택하세요.',
+}
 # A device can write arbitrary bytes, including a non-newline prefix, before this suffix.
 STATE = re.compile(rb'A=([0-9A-F]{6}) X=([0-9A-F]{6}) L=([0-9A-F]{6}) PC=([0-9A-F]{6}) CC=(-?[01]) STEPS=([0-9]+)\nMEM\[0000:8000\]=([0-9A-F]{65536})\n\Z')
 
@@ -53,7 +69,8 @@ class Backend:
         if not isinstance(mode, str) or mode not in SAMPLE_SPECS:
             raise RequestError('지원하지 않는 모드입니다.')
         return [{'id': key, 'title': title, 'source': text(self.root / path),
-                 'memoryStart': start, 'memoryLength': length}
+                 'memoryStart': start, 'memoryLength': length,
+                 'guide': SAMPLE_GUIDES.get(key, ''), 'stdin': 'A' if key == '08_echo' else ''}
                 for key, title, path, start, length in SAMPLE_SPECS[mode]]
 
     def execute(self, name, args, directory, stdin=b''):
@@ -133,9 +150,19 @@ class Backend:
             success = False
             object_code = text(directory / artifacts['object'])
             diagnostics.append(f'출력 해석 오류: {exc}')
+        pass1_steps = []
+        for row in text(directory / artifacts['intermediate']).splitlines():
+            fields = row.split('\t')
+            if len(fields) >= 5:
+                pass1_steps.append({'line': fields[0], 'address': fields[1], 'label': fields[2],
+                                    'operation': fields[3], 'operand': fields[4]})
+            elif len(fields) == 4:
+                pass1_steps.append({'line': '', 'address': fields[0], 'label': fields[1],
+                                    'operation': fields[2], 'operand': fields[3]})
         result = {'jobId': job_id, 'mode': mode, 'success': success, 'stages': stages,
                   'diagnostics': diagnostics, 'listing': listing, 'symbols': symbols, 'metadata': metadata,
-                  'objectCode': object_code, 'sourceHash': hashlib.sha256(source.encode()).hexdigest(),
+                  'objectCode': object_code, 'pass1Steps': pass1_steps,
+                  'sourceHash': hashlib.sha256(source.encode()).hexdigest(),
                   'artifacts': {kind: filename for kind, filename in artifacts.items() if (directory / filename).is_file()},
                   'objectHash': hashlib.sha256(object_code.encode()).hexdigest() if success else None}
         (directory / 'job.json').write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding='utf-8')
@@ -173,7 +200,7 @@ class Backend:
         run_id = uuid.uuid4().hex
         run_dir = directory / 'runs' / run_id
         run_dir.mkdir(parents=True)
-        stage = self.execute('sic-emu', [obj, str(step_limit), '0000', '8000'], run_dir, stdin.encode('utf-8'))
+        stage = self.execute('sic-emu', [obj, str(step_limit), '0000', '8000', run_dir / 'trace.jsonl'], run_dir, stdin.encode('utf-8'))
         result = {'jobId': job_id, 'runId': run_id, 'success': stage['exitCode'] == 0,
                   'exitCode': stage['exitCode'], 'diagnostics': stage['stderr'], 'registers': None, 'memoryHex': None,
                   'deviceOutput': '', 'deviceHex': ''}
@@ -185,5 +212,9 @@ class Backend:
                 result.update(parse_emulator((run_dir / 'sic-emu.stdout.bin').read_bytes()))
             except ValueError:
                 result.update(success=False, diagnostics='에뮬레이터 상태 출력 형식이 예상과 다릅니다. 원본 출력 파일을 확인하세요.')
+        trace_rows = [json.loads(row) for row in text(run_dir / 'trace.jsonl').splitlines()]
+        result['trace'] = trace_rows[1:] if trace_rows else []
+        result['initialMemory'] = trace_rows[0]['initialMemory'] if trace_rows else None
+        result['traceTruncated'] = bool(result['trace'] and result['registers'] and result['registers']['STEPS'] > len(result['trace']))
         (run_dir / 'result.json').write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding='utf-8')
         return result

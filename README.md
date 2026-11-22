@@ -210,6 +210,11 @@ Ubuntu 검증에 사용한 C 소스·Makefile·Dockerfile 및 기대값은 변�
 
 ## 로컬 시연 앱 (ui/)
 
+macOS에서는 `dist/SIC Assembler.app`을 더블클릭하면 전용 창으로 바로 열린다.
+Docker, 별도 서버 실행, 브라우저 접속, 도메인이 필요 없다.
+앱 생성 방법과 저장 위치는 [ui/README.md](ui/README.md)의 macOS 앱 실행 항목을 참고한다.
+아래 Docker 명령은 웹 방식으로 실행할 때 사용한다.
+
 어셈블러 탭에서 샘플 또는 `.asm` 파일을 SIC/SIC-XE로 변환하고 리스팅·목적 코드를 확인한다.
 에뮬레이터 탭은 방금 생성한 기본 SIC 목적 파일을 Run해 실제 레지스터·메모리·오류를 표시한다.
 SIC/XE 실행 및 Step은 지원하지 않는다. C 소스와 기존 제출 ZIP은 유지한다.
