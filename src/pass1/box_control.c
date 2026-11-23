@@ -1,7 +1,6 @@
 #include "pass1.h"
 #include <string.h>
 #include <stdlib.h>
-/* Output prefix names all persistent files for one assembly. */
 static FILE *open_output(const char *prefix,const char *suffix) {
     char path[4096]; FILE *f;
     if (snprintf(path,sizeof(path),"%s.%s",prefix,suffix)>=(int)sizeof(path)) return NULL;

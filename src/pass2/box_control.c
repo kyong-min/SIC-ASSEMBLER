@@ -12,7 +12,6 @@ int main(int argc,char **argv) {
     unsigned start,length,entry,address; int prior,fail=0,ended=0,lineno;
     char line[4096],name[256],program[256]="",error[256];
     if(argc!=3) {fprintf(stderr,"usage: %s pass1-prefix output-prefix\n",argv[0]);return 2;}
-    /* Invalidate a previous object before processing any inputs. */
     object=file(argv[2],"obj","w"); if(!object) return 2;
     meta=file(argv[1],"meta.txt","r"); if(!meta) {fclose(object);return 2;}
     if(fscanf(meta,"START=%x\nLENGTH=%x\nERRORS=%d",&start,&length,&prior)!=3||prior||start>0x7FFF||length>0x8000-start) {
@@ -25,11 +24,10 @@ int main(int argc,char **argv) {
     } fclose(sym);
     in=file(argv[1],"intermediate.tsv","r"); listing=file(argv[2],"listing.tsv","w"); errors=file(argv[2],"errors.txt","w");
     if(!in||!listing||!errors) {fclose(object);return 2;}
-    /* Stage object records; copy to final file only if every statement succeeds. */
     text.out=tmpfile(); if(!text.out) return 2;
     fprintf(text.out,"H^%-6.6s^%06X^%06X\n",program,start,length);
     while(fgets(line,sizeof(line),in)) {
-        char *fields[5],*p=line; size_t i,n,sz=0; unsigned char bytes[1024];
+        char *fields[5],*p=line; size_t i,sz=0; unsigned char bytes[1024];
         for(i=0;i<5;++i) {
             fields[i]=p;
             if(i<4) {p=strchr(p,'\t');if(!p) break;*p++=0;}
@@ -49,9 +47,7 @@ int main(int argc,char **argv) {
             if(*fields[4]&&!resolve(&syms,fields[4],&entry)) snprintf(error,sizeof(error),"undefined entry symbol: %.200s",fields[4]);
         }
         if(error[0]) {fprintf(errors,"line %d: %s\n",lineno,error); fail=1;}
-        fprintf(listing,"%d\t%04X\t%s\t%s\t%s\t",lineno,address,fields[2],fields[3],fields[4]);
-        for(n=0;n<sz;++n) fprintf(listing,"%02X",bytes[n]);
-        fputc('\n',listing);
+        write_listing_line(listing,lineno,address,fields[2],fields[3],fields[4],bytes,sz);
         if(!strcmp(fields[3],"RESB")||!strcmp(fields[3],"RESW")) text_flush(&text);
         if(sz) text_add(&text,address,bytes,sz);
     }

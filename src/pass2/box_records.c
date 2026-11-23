@@ -14,3 +14,11 @@ void text_add(Text *text,unsigned address,const unsigned char *bytes,size_t size
         text->bytes[text->size++]=bytes[i];
     }
 }
+void write_listing_line(FILE *listing,int lineno,unsigned address,
+                        const char *label,const char *op,const char *operand,
+                        const unsigned char *bytes,size_t size) {
+    size_t n;
+    fprintf(listing,"%d\t%04X\t%s\t%s\t%s\t",lineno,address,label,op,operand);
+    for(n=0;n<size;++n) fprintf(listing,"%02X",bytes[n]);
+    fputc('\n',listing);
+}

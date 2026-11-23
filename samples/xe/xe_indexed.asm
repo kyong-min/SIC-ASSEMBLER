@@ -1,0 +1,14 @@
+XIDX START 0
+FIRST CLEAR X
+      LDA   #0
+      LDT   #3
+LOOP  ADD   DATA,X
+      TIXR  T
+      JLT   LOOP
+      STA   RESULT
+      RSUB
+DATA  WORD  10
+      WORD  20
+      WORD  30
+RESULT RESW 1
+      END FIRST

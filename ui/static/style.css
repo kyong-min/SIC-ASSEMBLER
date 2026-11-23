@@ -120,7 +120,7 @@ h1 { font-size: 14px; }
 .anim-table-title { font-size: 12px; font-weight: 600; color: #52565d; padding: 8px 0 4px; }
 .anim-table-scroll { max-height: 320px; }
 @keyframes row-pop { 0% { background: #d6e4ff; } 100% { background: transparent; } }
-.anim-row-new { animation: row-pop 0.9s ease-out forwards; }
+.anim-row-new { animation: row-pop 1.4s ease-out forwards; }
 .anim-sym-hl { background: #fff3cd !important; outline: 1px solid #e0a500; }
 @media (max-width: 800px) { .anim-tables { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { .anim-row-new { animation: none; } }

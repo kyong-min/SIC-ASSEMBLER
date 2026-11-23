@@ -1,0 +1,10 @@
+XBASE START 0
+FIRST +LDB  #BUFF
+      BASE  BUFF
+      LDA   #0
+      STA   BUFF
+PAD   RESB  2048
+BUFF  WORD  0
+      NOBASE
+      RSUB
+      END FIRST

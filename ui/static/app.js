@@ -249,7 +249,7 @@ function paintAnimStep() {
       symTr.classList.add('anim-row-new');
       for (const val of [step.label, step.address]) { const td = document.createElement('td'); td.textContent = val; symTr.append(td); }
       $('anim-symrows').append(symTr);
-      setTimeout(() => symTr.classList.remove('anim-row-new'), 900);
+      setTimeout(() => symTr.classList.remove('anim-row-new'), 1400);
     }
   } else {
     for (const val of [step.line, step.address, step.label, step.operation, step.operand, step.objectCode]) {
@@ -273,7 +273,7 @@ function paintAnimStep() {
 
   $('anim-rows').append(tr);
   tr.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-  setTimeout(() => tr.classList.remove('anim-row-new'), 900);
+  setTimeout(() => tr.classList.remove('anim-row-new'), 1400);
 }
 
 function advanceAnim() {

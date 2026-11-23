@@ -10,4 +10,7 @@ int resolve(const Symbols *syms, const char *name, unsigned *address);
 typedef struct {FILE *out; unsigned start; size_t size; unsigned char bytes[30];} Text;
 void text_flush(Text *text);
 void text_add(Text *text, unsigned address, const unsigned char *bytes, size_t size);
+void write_listing_line(FILE *listing, int lineno, unsigned address,
+                        const char *label, const char *op, const char *operand,
+                        const unsigned char *bytes, size_t size);
 #endif

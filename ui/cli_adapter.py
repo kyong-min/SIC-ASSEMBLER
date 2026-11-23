@@ -17,7 +17,11 @@ SAMPLE_SPECS = {
             ('06_branch', '비교·조건 분기 → 1', 'samples/06_branch.asm', '0024', '3'),
             ('07_hello', '문자 출력 → HELLO', 'samples/07_hello.asm', '0019', '5'),
             ('08_echo', '키보드 입력 → 한 글자 출력', 'samples/08_echo.asm', '0014', '1')],
-    'sicxe': [('xe_features', 'SIC/XE 형식·주소 지정', 'samples/xe/features.asm', '0000', '30')],
+    'sicxe': [('xe_features',  'SIC/XE 형식·주소 지정',        'samples/xe/features.asm',    '0000', '30'),
+              ('xe_format2',  'Format 2 레지스터 연산',         'samples/xe/xe_format2.asm',  '0000', '30'),
+              ('xe_immediate','즉시(#) 주소 지정',              'samples/xe/xe_immediate.asm','0000', '30'),
+              ('xe_indexed',  '인덱스(,X)·TIXR 루프',          'samples/xe/xe_indexed.asm',  '0000', '30'),
+              ('xe_base',     'BASE 상대 주소 지정',            'samples/xe/xe_base.asm',     '0000', '30')],
 }
 MEMORY_SIZE = 32768
 SAMPLE_GUIDES = {
@@ -29,7 +33,11 @@ SAMPLE_GUIDES = {
     '06_branch': '9와 3을 비교해서 큰 경우 1을 저장합니다. A=000001, 메모리 0024에 00 00 01이 보이면 성공입니다. LEFT를 2로 바꿔 다시 변환하면 결과는 0입니다.',
     '07_hello': '문자를 출력 장치에 하나씩 씁니다. 실행 결과의 장치 출력에 HELLO, HEX에 48 45 4C 4C 4F가 보이면 성공입니다.',
     '08_echo': '입력의 첫 바이트를 읽어 그대로 출력합니다. 기본 입력 A는 장치 출력 A, 메모리 0014의 41로 확인합니다. 실행 설정에서 다른 영문자로 바꿔 보세요.',
-    'xe_features': 'SIC/XE 형식과 주소 지정을 확인하는 어셈블 전용 예제입니다. 에뮬레이터 실행은 기본 SIC 샘플을 선택하세요.',
+    'xe_features':  'SIC/XE 형식·주소 지정 종합 예제입니다. CLEAR·ADDR·SHIFTL 등 Format 2와 +JSUB(Format 4), BASE/NOBASE 지시어를 한 번에 확인합니다. 어셈블 전용입니다.',
+    'xe_format2':  'Format 2 레지스터 연산 예제입니다. CLEAR로 초기화 후 ADDR·MULR·RMO로 A에 15(=5×3)가 저장됩니다. 리스팅에서 2바이트 명령어와 레지스터 코드를 확인하세요.',
+    'xe_immediate': '즉시(#) 주소 지정 예제입니다. #0·#10·#20·#30을 순서대로 더해 60을 계산합니다. 목적 코드에서 ni 비트가 01(즉시)로 설정되는 것을 확인하세요.',
+    'xe_indexed':  '인덱스(,X) 주소 지정과 TIXR 루프 예제입니다. DATA 배열(10·20·30)을 X 레지스터로 순회하며 합산합니다. TIXR T는 Format 2로 X를 증가시키고 T와 비교합니다.',
+    'xe_base':     'BASE 상대 주소 지정 예제입니다. BUFF가 2048바이트 이상 떨어져 PC-relative 범위를 벗어나므로 +LDB(Format 4)로 B를 설정하고 BASE 지시어로 기준 주소를 지정합니다. M 레코드도 확인하세요.',
 }
 # A device can write arbitrary bytes, including a non-newline prefix, before this suffix.
 STATE = re.compile(rb'A=([0-9A-F]{6}) X=([0-9A-F]{6}) L=([0-9A-F]{6}) PC=([0-9A-F]{6}) CC=(-?[01]) STEPS=([0-9]+)\nMEM\[0000:8000\]=([0-9A-F]{65536})\n\Z')

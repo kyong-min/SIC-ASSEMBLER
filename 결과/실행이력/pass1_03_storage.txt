@@ -1,0 +1,41 @@
+Script started on Mon Nov 23 02:17:41 UTC 2026
+
+$ uname -a
+Linux f396ff901788 6.10.14-linuxkit #1 SMP Sat May 17 08:28:57 UTC 2025 aarch64 aarch64 aarch64 GNU/Linux
+
+$ gcc --version
+gcc (Ubuntu 11.4.0-1ubuntu1~22.04.3) 11.4.0
+
+$ make
+cc -std=c11 -Wall -Wextra -Wpedantic -O2 src/pass1/box_control.c src/pass1/box_parse.c src/pass1/box_locctr.c src/pass1/box_symtab.c -o build/pass1
+cc -std=c11 -Wall -Wextra -Wpedantic -O2 src/pass2/box_control.c src/pass2/box_encode.c src/pass2/box_records.c -o build/pass2
+
+$ ./build/pass1 samples/03_storage.asm output/03_storage
+종료 코드: 0
+
+$ cat output/meta.txt
+START=0000
+LENGTH=0014
+ERRORS=0
+
+$ cat output/symtab.tsv
+MSG	0000
+HEX	0003
+SPACE	0004
+NEG	0008
+GAP	000B
+TAIL	0011
+
+$ cat output/intermediate.tsv
+1	0000	STORE	START	0
+2	0000	MSG	BYTE	C'EOF'
+3	0003	HEX	BYTE	X'F1'
+4	0004	SPACE	RESB	4
+5	0008	NEG	WORD	-1
+6	000B	GAP	RESW	2
+7	0011	TAIL	RSUB	
+8	0014		END	TAIL
+
+$ cat output/errors.txt
+
+Script done on Mon Nov 23 02:17:41 UTC 2026

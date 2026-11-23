@@ -1,7 +1,6 @@
 #include "pass1.h"
 #include <ctype.h>
 #include <string.h>
-/* A label starts in column 1; unlabeled statements start with whitespace. */
 int parse_line(char *line, Statement *s) {
     char *p = line, *start; size_t n;
     int labeled = *p && !isspace((unsigned char)*p);

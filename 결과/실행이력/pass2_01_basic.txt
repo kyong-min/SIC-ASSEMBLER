@@ -1,0 +1,22 @@
+Script started on Mon Nov 23 02:17:41 UTC 2026
+
+$ ./build/pass2 output/01_basic output/01_basic_out
+종료 코드: 0
+
+$ cat output/listing.tsv
+1	1000	BASIC	START	1000	
+2	1000	FIRST	LDA	ALPHA	001009
+3	1003		STA	RESULT	0C100C
+4	1006		RSUB		4C0000
+5	1009	ALPHA	WORD	7	000007
+6	100C	RESULT	RESW	1	
+7	100F		END	FIRST	
+
+$ cat output/obj
+H^BASIC ^001000^00000F
+T^001000^0C^0010090C100C4C0000000007
+E^001000
+
+$ cat output/errors.txt
+
+Script done on Mon Nov 23 02:17:41 UTC 2026
