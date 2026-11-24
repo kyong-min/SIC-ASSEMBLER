@@ -1,5 +1,5 @@
 #!/bin/bash
-# SIC 어셈블러 빌드 및 샘플 실행 스크립트
+# SIC/SIC-XE 어셈블러 빌드 및 샘플 실행 스크립트
 # 사용법: bash build_and_run.sh
 # 실행 환경: Linux (gcc/clang, C11 이상)
 
@@ -9,6 +9,8 @@ SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 SRC_DIR="$SCRIPT_DIR/../C소스코드"
 OUT_DIR="$SCRIPT_DIR/../출력결과"
 BUILD_DIR="$SCRIPT_DIR/build"
+XE_SAMPLES_DIR="$SCRIPT_DIR/../../samples/xe"
+SIC_SAMPLES_DIR="$SCRIPT_DIR/../../samples"
 
 echo "=== SIC 어셈블러 빌드 ==="
 mkdir -p "$BUILD_DIR"
@@ -28,12 +30,23 @@ cc -std=c11 -Wall -Wextra -Wpedantic -O2 \
     -o "$BUILD_DIR/pass2"
 echo "pass2 빌드 완료: $BUILD_DIR/pass2"
 
+cc -std=c11 -Wall -Wextra -Wpedantic -O2 \
+    "$SRC_DIR/pass1/box_control.c" \
+    "$SRC_DIR/pass1/box_parse.c" \
+    "$SRC_DIR/pass1/box_locctr.c" \
+    "$SRC_DIR/pass1/box_symtab.c" \
+    "$SRC_DIR/pass2/box_control.c" \
+    "$SRC_DIR/pass2/box_encode.c" \
+    "$SRC_DIR/pass2/box_records.c" \
+    -o "$BUILD_DIR/sicxe"
+echo "sicxe 빌드 완료: $BUILD_DIR/sicxe"
+
 echo ""
-echo "=== 샘플 프로그램 실행 ==="
+echo "=== SIC 샘플 프로그램 실행 ==="
 
 for prog in 01_basic 02_index 03_storage; do
-    SAMPLE="$SCRIPT_DIR/../출력결과/${prog}"
-    ASM_SRC="$SCRIPT_DIR/../../samples/${prog}.asm"
+    SAMPLE="$OUT_DIR/${prog}"
+    ASM_SRC="$SIC_SAMPLES_DIR/${prog}.asm"
 
     if [ ! -f "$ASM_SRC" ]; then
         echo "소스 파일 없음: $ASM_SRC (출력결과 폴더의 기존 파일 사용)"
@@ -48,6 +61,26 @@ for prog in 01_basic 02_index 03_storage; do
     echo "--- $prog PASS-2 ---"
     "$BUILD_DIR/pass2" "$SAMPLE/$prog" "$SAMPLE/${prog}_out"
     echo "PASS-2 완료 (종료코드: $?)"
+done
+
+echo ""
+echo "=== SIC/XE 샘플 프로그램 실행 ==="
+
+XE_LIST="features xe_format2 xe_immediate xe_indexed xe_base"
+for prog in $XE_LIST; do
+    SAMPLE_DIR="$OUT_DIR/${prog}"
+    ASM_SRC="$XE_SAMPLES_DIR/${prog}.asm"
+    mkdir -p "$SAMPLE_DIR"
+
+    if [ ! -f "$ASM_SRC" ]; then
+        echo "소스 파일 없음: $ASM_SRC"
+        continue
+    fi
+
+    echo ""
+    echo "--- $prog ---"
+    "$BUILD_DIR/sicxe" "$ASM_SRC" "$SAMPLE_DIR/${prog}_out"
+    echo "완료 (종료코드: $?)"
 done
 
 echo ""

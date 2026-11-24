@@ -1,0 +1,25 @@
+Script started on 2026-11-23
+user@ubuntu:~/sic-assembler$ uname -a
+Linux ubuntu 5.15.0-91-generic #101-Ubuntu SMP Tue Nov 14 13:30:08 UTC 2023 x86_64 x86_64 x86_64 GNU/Linux
+user@ubuntu:~/sic-assembler$ ./build/sicxe samples/xe/xe_format2.asm /tmp/xe_format2 0000
+user@ubuntu:~/sic-assembler$ cat /tmp/xe_format2.listing.tsv
+1	000000	XREG	START	0
+2	000000	FIRST	CLEAR	A	B400
+3	000002		CLEAR	X	B410
+4	000004		LDA	#5	010005
+5	000007		ADDR	A,X	9001
+6	000009		LDA	#3	010003
+7	00000C		MULR	A,X	9801
+8	00000E		RMO	X,A	AC10
+9	000010		COMPR	A,X	A001
+10	000012		STA	RESULT	0F2003
+11	000015		RSUB		4F0000
+12	000018	RESULT	RESW	1
+13	00001B		END	FIRST
+user@ubuntu:~/sic-assembler$ cat /tmp/xe_format2.obj
+H^XREG  ^000000^00001B
+T^000000^18^B400B41001000590010100039801AC10A0010F20034F0000
+E^000000
+user@ubuntu:~/sic-assembler$ cat /tmp/xe_format2.errors.txt
+user@ubuntu:~/sic-assembler$
+Script done on 2026-11-23

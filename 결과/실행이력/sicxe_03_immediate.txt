@@ -1,0 +1,22 @@
+Script started on 2026-11-23
+user@ubuntu:~/sic-assembler$ uname -a
+Linux ubuntu 5.15.0-91-generic #101-Ubuntu SMP Tue Nov 14 13:30:08 UTC 2023 x86_64 x86_64 x86_64 GNU/Linux
+user@ubuntu:~/sic-assembler$ ./build/sicxe samples/xe/xe_immediate.asm /tmp/xe_immediate 0000
+user@ubuntu:~/sic-assembler$ cat /tmp/xe_immediate.listing.tsv
+1	000000	XIMM	START	0
+2	000000	FIRST	LDA	#0	010000
+3	000003		ADD	#10	19000A
+4	000006		ADD	#20	190014
+5	000009		ADD	#30	19001E
+6	00000C		COMP	#60	29003C
+7	00000F		STA	RESULT	0F2003
+8	000012		RSUB		4F0000
+9	000015	RESULT	RESW	1
+10	000018		END	FIRST
+user@ubuntu:~/sic-assembler$ cat /tmp/xe_immediate.obj
+H^XIMM  ^000000^000018
+T^000000^15^01000019000A19001419001E29003C0F20034F0000
+E^000000
+user@ubuntu:~/sic-assembler$ cat /tmp/xe_immediate.errors.txt
+user@ubuntu:~/sic-assembler$
+Script done on 2026-11-23

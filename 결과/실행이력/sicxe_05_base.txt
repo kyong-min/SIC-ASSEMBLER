@@ -1,0 +1,24 @@
+Script started on 2026-11-23
+user@ubuntu:~/sic-assembler$ uname -a
+Linux ubuntu 5.15.0-91-generic #101-Ubuntu SMP Tue Nov 14 13:30:08 UTC 2023 x86_64 x86_64 x86_64 GNU/Linux
+user@ubuntu:~/sic-assembler$ ./build/sicxe samples/xe/xe_base.asm /tmp/xe_base 0000
+user@ubuntu:~/sic-assembler$ cat /tmp/xe_base.listing.tsv
+1	000000	XBASE	START	0
+2	000000	FIRST	+LDB	#BUFF	6910080A
+3	000004		BASE	BUFF
+4	000004		LDA	#0	010000
+5	000007		STA	BUFF	0F4000
+6	00000A	PAD	RESB	2048
+7	00080A	BUFF	WORD	0	000000
+8	00080D		NOBASE
+9	00080D		RSUB		4F0000
+10	000810		END	FIRST
+user@ubuntu:~/sic-assembler$ cat /tmp/xe_base.obj
+H^XBASE ^000000^000810
+T^000000^0A^6910080A0100000F4000
+T^00080A^06^0000004F0000
+M^000001^05
+E^000000
+user@ubuntu:~/sic-assembler$ cat /tmp/xe_base.errors.txt
+user@ubuntu:~/sic-assembler$
+Script done on 2026-11-23

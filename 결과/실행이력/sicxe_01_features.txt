@@ -1,0 +1,40 @@
+Script started on 2026-11-23
+user@ubuntu:~/sic-assembler$ uname -a
+Linux ubuntu 5.15.0-91-generic #101-Ubuntu SMP Tue Nov 14 13:30:08 UTC 2023 x86_64 x86_64 x86_64 GNU/Linux
+user@ubuntu:~/sic-assembler$ make
+gcc -Wall -Wextra -std=c99 -o build/pass1 src/pass1/box_parse.c src/pass1/box_locctr.c src/pass1/box_symtab.c src/pass1/box_control.c
+gcc -Wall -Wextra -std=c99 -o build/pass2 src/pass2/box_encode.c src/pass2/box_records.c src/pass2/box_control.c
+gcc -Wall -Wextra -std=c99 -o build/sicxe src/pass1/box_parse.c src/pass1/box_locctr.c src/pass1/box_symtab.c src/pass1/box_control.c src/pass2/box_encode.c src/pass2/box_records.c src/pass2/box_control.c
+user@ubuntu:~/sic-assembler$ ./build/sicxe samples/xe/features.asm /tmp/xe_features 1000
+user@ubuntu:~/sic-assembler$ cat /tmp/xe_features.listing.tsv
+1	001000	XE	START	1000
+2	001000	FIRST	CLEAR	X	B410
+3	001002		LDA	#5	010005
+4	001005		+LDB	#FAR	69102023
+5	001009		BASE	FAR
+6	001009		LDA	FAR	034000
+7	00100C		LDA	@PTR	02200F
+8	00100F		LDCH	TEXT,X	53A00F
+9	001012		ADDR	A,X	9001
+10	001014		SHIFTL	X,16	A41F
+11	001016		FIX		C4
+12	001017		+JSUB	SUBRTN	4B102026
+13	00101B		J	FIRST	3F2FE2
+14	00101E	PTR	WORD	0	000000
+15	001021	TEXT	BYTE	C'AB'	4142
+16	001023		NOBASE
+17	001023	GAP	RESB	4096
+18	002023	FAR	WORD	7	000007
+19	002026	SUBRTN	RSUB		4F0000
+20	002029		END	FIRST
+user@ubuntu:~/sic-assembler$ cat /tmp/xe_features.obj
+H^XE    ^001000^001029
+T^001000^1E^B4100100056910202303400002200F53A00F9001A41FC44B1020263F2FE2
+T^00101E^05^0000004142
+T^002023^06^0000074F0000
+M^001006^05
+M^001018^05
+E^001000
+user@ubuntu:~/sic-assembler$ cat /tmp/xe_features.errors.txt
+user@ubuntu:~/sic-assembler$
+Script done on 2026-11-23
