@@ -1,0 +1,8 @@
+XSHFT START 0
+FIRST LDA   #1
+      SHIFTL A,3
+      SHIFTR A,1
+      STA   RESULT
+      RSUB
+RESULT RESW 1
+      END FIRST

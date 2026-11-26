@@ -66,7 +66,7 @@ done
 echo ""
 echo "=== SIC/XE 샘플 프로그램 실행 ==="
 
-XE_LIST="features xe_format2 xe_immediate xe_indexed xe_base"
+XE_LIST="features xe_format2 xe_immediate xe_indexed xe_base xe_indirect xe_subroutine xe_shift"
 for prog in $XE_LIST; do
     SAMPLE_DIR="$OUT_DIR/${prog}"
     ASM_SRC="$XE_SAMPLES_DIR/${prog}.asm"

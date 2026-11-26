@@ -1,0 +1,12 @@
+XJSUB START 0
+MAIN  LDA   #5
+      STA   NUM
+      +JSUB SQUARE
+      STA   RESULT
+      RSUB
+NUM   RESW  1
+RESULT RESW 1
+SQUARE LDA  NUM
+      MUL   NUM
+      RSUB
+      END MAIN

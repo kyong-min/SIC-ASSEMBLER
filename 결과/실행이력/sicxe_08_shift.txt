@@ -1,0 +1,20 @@
+Script started on 2026-11-26
+user@ubuntu:~/sic-assembler$ uname -a
+Linux ubuntu 5.15.0-91-generic #101-Ubuntu SMP Tue Nov 14 13:30:08 UTC 2023 x86_64 x86_64 x86_64 GNU/Linux
+user@ubuntu:~/sic-assembler$ ./build/sicxe samples/xe/xe_shift.asm /tmp/xe_shift 0000
+user@ubuntu:~/sic-assembler$ cat /tmp/xe_shift.listing.tsv
+1	000000	XSHFT	START	0
+2	000000	FIRST	LDA	#1	010001
+3	000003		SHIFTL	A,3	A402
+4	000005		SHIFTR	A,1	A800
+5	000007		STA	RESULT	0F2003
+6	00000A		RSUB		4F0000
+7	00000D	RESULT	RESW	1
+8	000010		END	FIRST
+user@ubuntu:~/sic-assembler$ cat /tmp/xe_shift.obj
+H^XSHFT ^000000^000010
+T^000000^0D^010001A402A8000F20034F0000
+E^000000
+user@ubuntu:~/sic-assembler$ cat /tmp/xe_shift.errors.txt
+user@ubuntu:~/sic-assembler$
+Script done on 2026-11-26

@@ -1,0 +1,10 @@
+XIND  START 0
+FIRST LDA   #DATA
+      STA   PTR
+      LDA   @PTR
+      STA   RESULT
+      RSUB
+PTR   RESW  1
+DATA  WORD  42
+RESULT RESW 1
+      END FIRST

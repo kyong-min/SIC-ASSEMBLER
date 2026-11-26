@@ -1,0 +1,23 @@
+Script started on 2026-11-26
+user@ubuntu:~/sic-assembler$ uname -a
+Linux ubuntu 5.15.0-91-generic #101-Ubuntu SMP Tue Nov 14 13:30:08 UTC 2023 x86_64 x86_64 x86_64 GNU/Linux
+user@ubuntu:~/sic-assembler$ ./build/sicxe samples/xe/xe_indirect.asm /tmp/xe_indirect 0000
+user@ubuntu:~/sic-assembler$ cat /tmp/xe_indirect.listing.tsv
+1	000000	XIND	START	0
+2	000000	FIRST	LDA	#DATA	01200F
+3	000003		STA	PTR	0F2009
+4	000006		LDA	@PTR	022006
+5	000009		STA	RESULT	0F2009
+6	00000C		RSUB		4F0000
+7	00000F	PTR	RESW	1
+8	000012	DATA	WORD	42	00002A
+9	000015	RESULT	RESW	1
+10	000018		END	FIRST
+user@ubuntu:~/sic-assembler$ cat /tmp/xe_indirect.obj
+H^XIND  ^000000^000018
+T^000000^0F^01200F0F20090220060F20094F0000
+T^000012^03^00002A
+E^000000
+user@ubuntu:~/sic-assembler$ cat /tmp/xe_indirect.errors.txt
+user@ubuntu:~/sic-assembler$
+Script done on 2026-11-26

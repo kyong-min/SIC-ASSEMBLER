@@ -1,0 +1,26 @@
+Script started on 2026-11-26
+user@ubuntu:~/sic-assembler$ uname -a
+Linux ubuntu 5.15.0-91-generic #101-Ubuntu SMP Tue Nov 14 13:30:08 UTC 2023 x86_64 x86_64 x86_64 GNU/Linux
+user@ubuntu:~/sic-assembler$ ./build/sicxe samples/xe/xe_subroutine.asm /tmp/xe_subroutine 0000
+user@ubuntu:~/sic-assembler$ cat /tmp/xe_subroutine.listing.tsv
+1	000000	XJSUB	START	0
+2	000000	MAIN	LDA	#5	010005
+3	000003		STA	NUM	0F200A
+4	000006		+JSUB	SQUARE	4B100016
+5	00000A		STA	RESULT	0F2006
+6	00000D		RSUB		4F0000
+7	000010	NUM	RESW	1
+8	000013	RESULT	RESW	1
+9	000016	SQUARE	LDA	NUM	032FF7
+10	000019		MUL	NUM	232FF4
+11	00001C		RSUB		4F0000
+12	00001F		END	MAIN
+user@ubuntu:~/sic-assembler$ cat /tmp/xe_subroutine.obj
+H^XJSUB ^000000^00001F
+T^000000^10^0100050F200A4B1000160F20064F0000
+T^000016^09^032FF7232FF44F0000
+M^000007^05
+E^000000
+user@ubuntu:~/sic-assembler$ cat /tmp/xe_subroutine.errors.txt
+user@ubuntu:~/sic-assembler$
+Script done on 2026-11-26
