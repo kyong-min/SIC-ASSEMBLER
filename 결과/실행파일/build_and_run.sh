@@ -31,12 +31,11 @@ cc -std=c11 -Wall -Wextra -Wpedantic -O2 \
 echo "pass2 빌드 완료: $BUILD_DIR/pass2"
 
 cc -std=c11 -Wall -Wextra -Wpedantic -O2 \
-    "$SRC_DIR/pass1/box_control.c" \
+    "$SRC_DIR/xe/main.c" \
+    "$SRC_DIR/xe/encode.c" \
+    "$SRC_DIR/xe/opcodes.c" \
     "$SRC_DIR/pass1/box_parse.c" \
     "$SRC_DIR/pass1/box_locctr.c" \
-    "$SRC_DIR/pass1/box_symtab.c" \
-    "$SRC_DIR/pass2/box_control.c" \
-    "$SRC_DIR/pass2/box_encode.c" \
     "$SRC_DIR/pass2/box_records.c" \
     -o "$BUILD_DIR/sicxe"
 echo "sicxe 빌드 완료: $BUILD_DIR/sicxe"
