@@ -1,0 +1,15 @@
+RSUB  START 0
+MAIN  LDA   #5
+      STA   NUM
+      STL   LSAVE
+      +JSUB SQUARE
+      LDL   LSAVE
+      STA   RESULT
+      RSUB
+NUM   RESW  1
+RESULT RESW 1
+LSAVE RESW  1
+SQUARE LDA  NUM
+      MUL   NUM
+      RSUB
+      END MAIN
