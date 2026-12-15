@@ -20,6 +20,8 @@ def main():
         'sic-emu': ['src/emulator/main.c', 'src/emulator/loader.c', 'src/emulator/cpu.c'],
         'sicxe': ['src/xe/main.c', 'src/xe/encode.c', 'src/xe/opcodes.c',
                   'src/pass1/box_parse.c', 'src/pass1/box_locctr.c', 'src/pass2/box_records.c'],
+        'sicxe-emu': ['src/emulator-xe/main.c', 'src/emulator-xe/loader.c',
+                      'src/emulator-xe/cpu.c'],
     }
     for name, sources in groups.items():
         subprocess.run(['cc', '-std=c11', '-Wall', '-Wextra', '-Wpedantic', '-O2',
