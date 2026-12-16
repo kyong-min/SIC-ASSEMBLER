@@ -20,6 +20,8 @@ A two-pass assembler and emulator for the SIC and SIC/XE architectures, written 
 
 ## Quick Start
 
+[Watch the demo on Google Drive](https://drive.google.com/file/d/17ek1jTwrhrhOMHQUKrf2lgyaSHyIS0Gv/view?usp=sharing)
+
 ### macOS Desktop App
 
 Open `dist/SIC Assembler.app` — no server or browser needed.
